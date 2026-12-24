@@ -1,0 +1,155 @@
+from colorama import Fore, Style, init
+import psutil
+from datetime import datetime
+import getpass
+import socket
+import platform
+from itertools import zip_longest
+import configparser
+from platformdirs import user_config_dir
+from pathlib import Path
+
+CONFIG_DIR = Path(user_config_dir("seefetch", appauthor=False))
+CONFIG_FILE = CONFIG_DIR / "config.ini"
+
+init() #Initialize colorama
+
+# Simpler coloring helper
+def color(color, text):
+    colors = {
+        "red": Fore.RED,
+        "green": Fore.GREEN,
+        "blue": Fore.BLUE,
+        "yellow": Fore.YELLOW,
+        "white": Fore.WHITE,
+        "black": Fore.BLACK
+    }
+
+    return f"{colors.get(color.lower(), '')}{text}{Style.RESET_ALL}"
+
+# Config file
+def get_config():
+    config = configparser.ConfigParser()
+
+    config["display"] = {
+        "show_username": "yes",
+        "show_hostname": "yes",
+        "show_distro": "yes",
+        "show_kernel": "yes",
+        "show_uptime": "yes"
+    }
+
+    config["ascii"] = {
+        "art": "blahaj"
+    }
+
+    config["colors"] = {
+        "labels": "blue",
+        "values": "white",
+        "art": "blue"
+    }
+
+    if not CONFIG_FILE.exists():
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+
+        with CONFIG_FILE.open("w") as file:
+            config.write(file)
+    else:
+        config.read(CONFIG_FILE)
+
+    return config
+
+
+# ASCII Arts
+def get_ascii(name):
+    ascii_arts = {
+'tux': r"""
+        .--.
+       |o_o |
+       |:_/ |
+      //   \ \
+     (|     | )
+    /'\_   _/`\
+    \___)=(___/
+""",
+'blahaj': r"""
+\.          |\
+   \`.___---~~  ~~~--_
+   //~~----___  (_o_-~
+  '           |/'
+""",
+'windows': r"""
+           _.-;;-._
+    '-..-'|   ||   |
+    '-..-'|_.-;;-._|
+    '-..-'|   ||   |
+    '-..-'|_.-''-._|
+"""
+    }
+
+    creator = {
+        'tux': "Przemek Borys",
+        'blahaj': "Tom Youderian",
+        'windows': "jgs"
+    }
+
+    return ascii_arts[name.lower()], creator[name.lower()]
+
+def get_uptime():
+    uptime = datetime.now() - datetime.fromtimestamp(psutil.boot_time())
+    days = uptime.days
+    hours, rem = divmod(uptime.seconds, 3600)
+    mins = rem // 60
+    return f"{days}d {hours}h {mins}m" if days else f"{hours}h {mins}m"
+
+username = getpass.getuser()
+hostname = socket.gethostname()
+system = platform.system()
+kernel = platform.release()
+uptime = get_uptime()
+
+if system == "Linux":
+    try:
+        distro = platform.freedesktop_os_release()["PRETTY_NAME"]
+    except OSError:
+        distro = "Unknown Linux"
+elif system == "Windows":
+    distro = f"Windows {platform.release()}"
+elif system == "Darwin":
+    distro = f"macOS {platform.mac_ver()[0]}"
+else:
+    distro = system
+
+# Main Function
+def main():
+    config = get_config()
+    c1 = config["colors"]["labels"]
+    c2 = config["colors"]["values"]
+    c3 = config["colors"]["art"]
+
+    ascii = config["ascii"]["art"]
+
+    art, creator = get_ascii(ascii)
+
+    info = []
+
+    if config["display"].getboolean("show_username"):
+        info.append(f"{color(c1, 'Username:')} {color(c2, username)}")
+    if config["display"].getboolean("show_hostname"):
+        info.append(f"{color(c1, 'Hostname:')} {color(c2, hostname)}")
+    if config["display"].getboolean("show_distro"):
+        info.append(f"{color(c1, 'Distro:')} {color(c2, distro)}")
+    if config["display"].getboolean("show_kernel"):
+        info.append(f"{color(c1, 'Kernel:')} {color(c2, kernel)}")
+    if config["display"].getboolean("show_uptime"):
+        info.append(f"{color(c1, 'Uptime:')} {color(c2, uptime)}")
+    info.append("")
+    info.append(f"{color(c1, 'Art by:')} {color(c2, creator)}")
+
+    art_lines = art.splitlines()
+
+    for art_line, info_line in zip_longest(art_lines, info, fillvalue=""):
+        print(f"{color(c3, art_line.ljust(22))}  {info_line}")
+
+if __name__ == "__main__":
+    main()

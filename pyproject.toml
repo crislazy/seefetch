@@ -1,0 +1,17 @@
+[project]
+name = "seefetch"
+version = "0.1.0"
+description = "A little system information tool for your terminal"
+readme = "README.md"
+authors = [
+  { name = "crislzy", email = "me@crislzy.xyz" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "colorama",
+    "psutil",
+    "platformdirs"
+]
+
+[project.scripts]
+seefetch = "seefetch.main:main"
