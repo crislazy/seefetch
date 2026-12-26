@@ -32,15 +32,16 @@ def get_config():
     config = configparser.ConfigParser()
 
     config["display"] = {
-        "show_username": "yes",
-        "show_hostname": "yes",
-        "show_distro": "yes",
+        "show_user": "yes",
+        "show_os": "yes",
         "show_kernel": "yes",
-        "show_uptime": "yes"
+        "show_uptime": "yes",
+        "show_memory": "yes",
+        "show_ip": "yes"
     }
 
     config["ascii"] = {
-        "art": "blahaj"
+        "art": "auto"
     }
 
     config["colors"] = {
@@ -84,17 +85,29 @@ def get_ascii(name):
     '-..-'|_.-;;-._|
     '-..-'|   ||   |
     '-..-'|_.-''-._|
+""",
+'apple': r"""⠀⠀⠀⠀⠀⠀⠀⣰⣿⡿
+⠀⠀⠀⣀⣀⡀⠀⠿⢛⣀⣀⡀
+⠀⣴⣿⣿⣿⣿⣷⣾⣿⣿⣿⣿⡷
+⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟
+⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇
+⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄
+⠀⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃
+⠀⠈⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃
+⠀⠀⠀⠙⠛⠋⠉⠈⠉⠛⠋⠁
 """
     }
 
     creator = {
         'tux': "Przemek Borys",
         'blahaj': "Tom Youderian",
-        'windows': "jgs"
+        'windows': "jgs",
+        'apple': "Cris"
     }
 
     return ascii_arts[name.lower()], creator[name.lower()]
 
+# Uptime
 def get_uptime():
     uptime = datetime.now() - datetime.fromtimestamp(psutil.boot_time())
     days = uptime.days
@@ -102,23 +115,39 @@ def get_uptime():
     mins = rem // 60
     return f"{days}d {hours}h {mins}m" if days else f"{hours}h {mins}m"
 
+
+# Variables
 username = getpass.getuser()
 hostname = socket.gethostname()
 system = platform.system()
 kernel = platform.release()
 uptime = get_uptime()
 
+# Gets IP
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.connect(("8.8.8.8", 80))
+ip = s.getsockname()[0]
+s.close()
+
+ram = psutil.virtual_memory()
+ram_info = f"{round(ram.used / 1024**2)} MiB / {round(ram.total / 1024**2)} MiB"
+
+# Gets OS
 if system == "Linux":
     try:
-        distro = platform.freedesktop_os_release()["PRETTY_NAME"]
+        os = platform.freedesktop_os_release()["PRETTY_NAME"]
     except OSError:
-        distro = "Unknown Linux"
+        os = "Unknown Linux"
+    ascii_sys = "tux"
 elif system == "Windows":
-    distro = f"Windows {platform.release()}"
+    os = f"Windows {platform.release()}"
+    ascii_sys = "windows"
 elif system == "Darwin":
-    distro = f"macOS {platform.mac_ver()[0]}"
+    os = f"macOS {platform.mac_ver()[0]}"
+    ascii_sys = "apple"
 else:
-    distro = system
+    os = system
+    ascii_sys = "blahaj"
 
 # Main Function
 def main():
@@ -128,21 +157,30 @@ def main():
     c3 = config["colors"]["art"]
 
     ascii = config["ascii"]["art"]
-
-    art, creator = get_ascii(ascii)
+    if ascii == "auto":
+        ascii_selected = ascii_sys
+    else:
+        ascii_selected = ascii
+    art, creator = get_ascii(ascii_selected)
 
     info = []
 
-    if config["display"].getboolean("show_username"):
-        info.append(f"{color(c1, 'Username:')} {color(c2, username)}")
-    if config["display"].getboolean("show_hostname"):
-        info.append(f"{color(c1, 'Hostname:')} {color(c2, hostname)}")
-    if config["display"].getboolean("show_distro"):
-        info.append(f"{color(c1, 'Distro:')} {color(c2, distro)}")
+    if config["display"].getboolean("show_user"):
+        info.append(f"{color(c1, f'{username}@{hostname}')}")
+
+    info.append("-------------------------")
+
+    if config["display"].getboolean("show_os"):
+        info.append(f"{color(c1, 'OS:')} {color(c2, os)}")
     if config["display"].getboolean("show_kernel"):
         info.append(f"{color(c1, 'Kernel:')} {color(c2, kernel)}")
     if config["display"].getboolean("show_uptime"):
         info.append(f"{color(c1, 'Uptime:')} {color(c2, uptime)}")
+    if config["display"].getboolean("show_memory"):
+        info.append(f"{color(c1, 'Memory:')} {color(c2, ram_info)}")
+    if config["display"].getboolean("show_ip"):
+        info.append(f"{color(c1, 'IP:')} {color(c2, ip)}")
+
     info.append("")
     info.append(f"{color(c1, 'Art by:')} {color(c2, creator)}")
 

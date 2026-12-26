@@ -13,13 +13,9 @@
 
 Inspired by tools like [neofetch](https://github.com/dylanaraps/neofetch).
 
-# Screenshots
+# Example
 
-*Example 1*
 ![s1](examples/image1.png)
-<br>
-*Example 2*
-![s2](examples/image2.png)
 
 ## Installation
 
@@ -71,20 +67,7 @@ Set your preferred ASCII art in `config.ini`:
 art = blahaj
 ```
 
-Available values: `tux`, `blahaj`, `windows`.
-
-## Example
-
-```text
-           _.-;;-._
-    '-..-'|   ||   |  Username: cris
-    '-..-'|_.-;;-._|  Hostname: DESKTOP
-    '-..-'|   ||   |  Distro: Windows 10
-    '-..-'|_.-''-._|  Kernel: 10
-                      Uptime: 2d 4h 32m
-
-                      Art by: jgs
-```
+Available values: `auto`(the default value that sets the logo depending on your OS), `tux`, `blahaj`, `windows`, `apple`.
 
 ## Requirements
 
@@ -110,6 +93,7 @@ ASCII art creators:
 | Tux | Przemek Borys |
 | Blåhaj | Tom Youderian |
 | Windows | jgs |
+| Apple | Me |
 
 ## License
 
