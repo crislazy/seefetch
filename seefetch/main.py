@@ -8,11 +8,12 @@ from itertools import zip_longest
 import configparser
 from platformdirs import user_config_dir
 from pathlib import Path
+import ipaddress
 
 CONFIG_DIR = Path(user_config_dir("seefetch", appauthor=False))
 CONFIG_FILE = CONFIG_DIR / "config.ini"
 
-init() #Initialize colorama
+init() # Initialize colorama
 
 # Simpler coloring helper
 def color(color, text):
@@ -48,6 +49,12 @@ def get_config():
         "labels": "blue",
         "values": "white",
         "art": "blue"
+    }
+
+    config["debug"] = {
+        "enabled": "no",
+        "username": "",
+        "hostname": ""
     }
 
     if not CONFIG_FILE.exists():
@@ -115,19 +122,29 @@ def get_uptime():
     mins = rem // 60
     return f"{days}d {hours}h {mins}m" if days else f"{hours}h {mins}m"
 
+# Gets IP
+def get_ips():
+    interfaces = psutil.net_if_addrs()
+    netinfo = []
 
-# Variables
+    for interface, adresses in interfaces.items():
+        for address in adresses:
+            if address.family == socket.AF_INET:
+                ip = ipaddress.ip_address(address.address)
+
+                if ip.is_loopback or ip.is_link_local:
+                    continue
+
+                netinfo.append((interface, str(ip)))
+
+    return netinfo
+
+network_info = get_ips()
 username = getpass.getuser()
 hostname = socket.gethostname()
 system = platform.system()
 kernel = platform.release()
 uptime = get_uptime()
-
-# Gets IP
-s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-s.connect(("8.8.8.8", 80))
-ip = s.getsockname()[0]
-s.close()
 
 ram = psutil.virtual_memory()
 ram_info = f"{round(ram.used / 1024**2)} MiB / {round(ram.total / 1024**2)} MiB"
@@ -165,7 +182,11 @@ def main():
 
     info = []
 
-    if config["display"].getboolean("show_user"):
+    if config["debug"].getboolean("enabled"):
+        u = config["debug"].get("username")
+        h = config["debug"].get("hostname")
+        info.append(f"{color(c1, f'{u}@{h}')}")
+    elif config["display"].getboolean("show_user"):
         info.append(f"{color(c1, f'{username}@{hostname}')}")
 
     info.append("-------------------------")
@@ -179,7 +200,8 @@ def main():
     if config["display"].getboolean("show_memory"):
         info.append(f"{color(c1, 'Memory:')} {color(c2, ram_info)}")
     if config["display"].getboolean("show_ip"):
-        info.append(f"{color(c1, 'IP:')} {color(c2, ip)}")
+        for interface,adress in network_info:
+            info.append(f"{color(c1, f'Local IP ({interface}):')} {color(c2, adress)}")
 
     info.append("")
     info.append(f"{color(c1, 'Art by:')} {color(c2, creator)}")

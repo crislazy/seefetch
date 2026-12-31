@@ -15,7 +15,7 @@ Inspired by tools like [neofetch](https://github.com/dylanaraps/neofetch).
 
 # Example
 
-![s1](examples/image1.png)
+![s1](screenshots/example1.png)
 
 ## Installation
 
